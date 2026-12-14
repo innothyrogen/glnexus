@@ -15,9 +15,9 @@ lint:
     - .prettierignore
     - .prettierignore
     - CODE_OF_CONDUCT.md
-    - assets/nf-core-glnexus_test_logo_light.png
-    - docs/images/nf-core-glnexus_test_logo_light.png
-    - docs/images/nf-core-glnexus_test_logo_dark.png
+    - assets/nf-core-glnexus_logo_light.png
+    - docs/images/nf-core-glnexus_logo_light.png
+    - docs/images/nf-core-glnexus_logo_dark.png
     - .github/ISSUE_TEMPLATE/bug_report.yml
     - .github/PULL_REQUEST_TEMPLATE.md
     - assets/email_template.txt
@@ -46,9 +46,9 @@ lint:
     - .github/workflows/linting.yml
     - CHANGELOG.md
     - CODE_OF_CONDUCT.md
-    - assets/nf-core-glnexus_test_logo_light.png
-    - docs/images/nf-core-glnexus_test_logo_light.png
-    - docs/images/nf-core-glnexus_test_logo_dark.png
+    - assets/nf-core-glnexus_logo_light.png
+    - docs/images/nf-core-glnexus_logo_light.png
+    - docs/images/nf-core-glnexus_logo_dark.png
     - .github/ISSUE_TEMPLATE/config.yml
     - .github/workflows/awstest.yml
     - .github/workflows/awsfulltest.yml
@@ -62,7 +62,7 @@ lint:
 
 template:
   org: innothyrogen
-  name: glnexus_test
+  name: glnexus
   description: Testing GLNEXUS
   author: nv
   version: 1.0.0dev

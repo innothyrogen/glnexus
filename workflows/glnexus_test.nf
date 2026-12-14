@@ -34,16 +34,30 @@ workflow GLNEXUS_TEST {
     //
     // MODULE: GLnexus joint genotyping of all gVCFs into one cohort BCF
     //
+    // One cohort per (run, caller): the same sample IDs occur in several runs, and
+    // DeepVariant / HaplotypeCaller gVCFs need different GLnexus presets.
     // A preset name (e.g. 'gatk', 'DeepVariantWGS') is passed straight to --config
     // via ext.args; a custom .yml file is staged as an input instead.
-    def custom_config = params.glnexus_config ==~ /.*\.ya?ml$/
-        ? file(params.glnexus_config, checkIfExists: true)
-        : []
+    def caller_config = [
+        deepvariant    : params.glnexus_config_deepvariant,
+        haplotypecaller: params.glnexus_config,
+    ]
 
     def ch_glnexus_input = ch_samplesheet
-        .map { _meta, gvcf -> gvcf }
-        .collect(sort: true)
-        .map { gvcfs -> [ [ id: params.cohort_name ], gvcfs, custom_config ] }
+        .map { meta, gvcf -> [ [ meta.run, meta.caller ], gvcf ] }
+        .groupTuple()
+        .map { key, gvcfs ->
+            def (run, caller) = key
+            def config = caller_config[caller] ?: params.glnexus_config
+            def is_custom = config ==~ /.*\.ya?ml$/
+            def meta = [
+                id            : "${params.cohort_name}_${run}_${caller}",
+                run           : run,
+                caller        : caller,
+                glnexus_config: is_custom ? file(config).name : config,
+            ]
+            [ meta, gvcfs.sort { it.toString() }, is_custom ? file(config, checkIfExists: true) : [] ]
+        }
 
     def ch_bed = params.glnexus_bed
         ? channel.value([ [ id: 'regions' ], file(params.glnexus_bed, checkIfExists: true) ])

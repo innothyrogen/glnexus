@@ -1,9 +1,9 @@
 #!/usr/bin/env nextflow
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    innothyrogen/glnexus_test
+    innothyrogen/glnexus
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    Github : https://github.com/innothyrogen/glnexus_test
+    Github : https://github.com/innothyrogen/glnexus
 ----------------------------------------------------------------------------------------
 */
 
@@ -63,6 +63,7 @@ workflow {
         args,
         params.outdir,
         params.input,
+        params.input_dir,
         params.help,
         params.help_full,
         params.show_hidden

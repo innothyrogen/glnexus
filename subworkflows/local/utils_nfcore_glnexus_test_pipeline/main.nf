@@ -1,5 +1,5 @@
 //
-// Subworkflow with functionality specific to the innothyrogen/glnexus_test pipeline
+// Subworkflow with functionality specific to the innothyrogen/glnexus pipeline
 //
 
 /*
@@ -31,6 +31,7 @@ workflow PIPELINE_INITIALISATION {
     nextflow_cli_args //   array: List of positional nextflow CLI args
     outdir            //  string: The output directory where the results will be saved
     input             //  string: Path to input samplesheet
+    input_dir         //  string: Directory <run>/<caller>/<sample>/<file> to build the samplesheet from
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
@@ -59,7 +60,7 @@ workflow PIPELINE_INITIALISATION {
         before_text = before_text.replaceAll(/\033\[[0-9;]*m/, '')
     }
 
-    command = "nextflow run ${workflow.manifest.name} -profile <docker/singularity/.../institute> --input samplesheet.csv --outdir <OUTDIR>"
+    command = "nextflow run ${workflow.manifest.name} -profile <docker/singularity/.../institute> --input samplesheet.csv | --input_dir <DIR> --outdir <OUTDIR>"
 
     UTILS_NFSCHEMA_PLUGIN (
         workflow,
@@ -85,9 +86,20 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
+    if (!input == !input_dir) {
+        error("Provide exactly one of --input (samplesheet) or --input_dir (directory <run>/<caller>/<sample>/<file>).")
+    }
+
+    def samples = input
+        ? samplesheetToList(input, "${projectDir}/assets/schema_input.json")
+        : samplesFromDirectory(input_dir, params.callers)
+
     channel
-        .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map { meta, gvcf -> [ meta, gvcf ] }
+        .fromList(samples)
+        .map { meta, gvcf ->
+            // run/caller default to schema values; guard against empty strings too
+            [ meta + [ run: meta.run ?: 'run1', caller: meta.caller ?: 'haplotypecaller' ], gvcf ]
+        }
         .set { ch_samplesheet }
 
     emit:
@@ -127,6 +139,48 @@ workflow PIPELINE_COMPLETION {
     FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
+
+//
+// Build samplesheet rows [ meta, gvcf ] from a directory laid out as
+//   <input_dir>/<run>/<caller>/<sample>/<file>
+// Run, caller and sample come from the folder names; the file in each sample folder
+// is chosen with params."gvcf_glob_<caller>" and must match exactly one file.
+//
+def samplesFromDirectory(input_dir, callers) {
+    def base = file(input_dir, checkIfExists: true)
+    def caller_list = callers.tokenize(',')*.trim().findAll { it }
+    def rows = []
+    def problems = []
+
+    caller_list.each { caller ->
+        def glob = params["gvcf_glob_${caller}"]
+        if (!glob) {
+            problems << "No file glob set for caller '${caller}' (--gvcf_glob_${caller})"
+            return
+        }
+        def sample_dirs = files("${base}/*/${caller}/*", type: 'dir').sort { it.toString() }
+        if (!sample_dirs) {
+            problems << "No sample folders found under ${base}/*/${caller}/"
+        }
+        sample_dirs.each { sample_dir ->
+            def matches = files("${sample_dir}/${glob}", type: 'file').sort { it.toString() }
+            if (matches.size() != 1) {
+                def found = matches ? matches*.name.join(', ') : 'none'
+                problems << "${sample_dir}: expected 1 file matching '${glob}', found ${found}"
+                return
+            }
+            def run = sample_dir.parent.parent.name
+            rows << [ [ id: sample_dir.name, run: run, caller: caller ], matches[0] ]
+        }
+    }
+
+    if (problems) {
+        error("Could not build the samplesheet from --input_dir ${input_dir}:\n  " + problems.join('\n  '))
+    }
+    log.info "Found ${rows.size()} input files in ${input_dir} (" +
+        rows.countBy { meta, _gvcf -> "${meta.run}/${meta.caller}" }.collect { k, n -> "${k}: ${n}" }.join(', ') + ")"
+    return rows
+}
 
 //
 // Generate methods description for MultiQC

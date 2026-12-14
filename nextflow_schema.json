@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/innothyrogen/glnexus_test/master/nextflow_schema.json",
-    "title": "innothyrogen/glnexus_test pipeline parameters",
+    "$id": "https://raw.githubusercontent.com/innothyrogen/glnexus/master/nextflow_schema.json",
+    "title": "innothyrogen/glnexus pipeline parameters",
     "description": "Testing GLNEXUS",
     "type": "object",
     "$defs": {
@@ -11,7 +11,6 @@
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
             "required": [
-                "input",
                 "outdir"
             ],
             "properties": {
@@ -22,9 +21,36 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "CSV with header 'sample,gvcf': one row per sample, pointing to its gVCF.",
+                    "description": "Path to comma-separated file containing information about the samples in the experiment. Give either --input or --input_dir.",
+                    "help_text": "CSV with header 'sample,run,caller,gvcf': one row per gVCF. 'caller' is deepvariant or haplotypecaller. One joint-called cohort is produced per (run, caller). Use bin/make_samplesheet.sh to build it from a <run>/<caller>/<sample>/ folder tree.",
                     "fa_icon": "fas fa-file-csv"
+                },
+                "input_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-folder-open",
+                    "description": "Directory laid out as <run>/<caller>/<sample>/<file>; used instead of --input to find the input files automatically.",
+                    "help_text": "Each sample folder must contain exactly one file matching the caller's glob (--gvcf_glob_<caller>). Run, caller and sample names are taken from the folder names."
+                },
+                "callers": {
+                    "type": "string",
+                    "default": "deepvariant",
+                    "pattern": "^(deepvariant|haplotypecaller)(,(deepvariant|haplotypecaller))*$",
+                    "fa_icon": "fas fa-list",
+                    "description": "Comma-separated caller folders to use with --input_dir."
+                },
+                "gvcf_glob_deepvariant": {
+                    "type": "string",
+                    "default": "*.g.vcf.gz",
+                    "fa_icon": "fas fa-filter",
+                    "description": "Glob selecting the file to joint-call inside each deepvariant sample folder (with --input_dir)."
+                },
+                "gvcf_glob_haplotypecaller": {
+                    "type": "string",
+                    "default": "*.g.vcf.gz",
+                    "fa_icon": "fas fa-filter",
+                    "description": "Glob selecting the file to joint-call inside each haplotypecaller sample folder (with --input_dir)."
                 },
                 "outdir": {
                     "type": "string",
@@ -190,8 +216,14 @@
                     "type": "string",
                     "default": "gatk",
                     "fa_icon": "fas fa-cog",
-                    "description": "GLnexus preset name (e.g. gatk, DeepVariant, DeepVariantWGS, DeepVariantWES, Strelka2) or path to a custom .yml config.",
+                    "description": "GLnexus preset (e.g. gatk) or path to a custom .yml config for HaplotypeCaller gVCFs.",
                     "help_text": "Must match the caller that produced the gVCFs."
+                },
+                "glnexus_config_deepvariant": {
+                    "type": "string",
+                    "default": "DeepVariantWGS",
+                    "fa_icon": "fas fa-cog",
+                    "description": "GLnexus preset (DeepVariant, DeepVariantWGS, DeepVariantWES, DeepVariant_unfiltered) or path to a custom .yml config for DeepVariant gVCFs."
                 },
                 "glnexus_bed": {
                     "type": "string",
@@ -205,7 +237,7 @@
                     "type": "string",
                     "default": "cohort",
                     "fa_icon": "fas fa-users",
-                    "description": "Prefix for the joint-called output files."
+                    "description": "Prefix for the joint-called output files; each cohort is named <cohort_name>_<run>_<caller>."
                 }
             }
         }

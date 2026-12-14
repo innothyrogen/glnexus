@@ -1,4 +1,4 @@
-# innothyrogen/glnexus_test: Output
+# innothyrogen/glnexus: Output
 
 ## Introduction
 

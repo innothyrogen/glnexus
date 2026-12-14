@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/innothyrogen/glnexus_test/master/assets/schema_input.json",
-    "title": "innothyrogen/glnexus_test pipeline - params.input schema",
+    "$id": "https://raw.githubusercontent.com/innothyrogen/glnexus/master/assets/schema_input.json",
+    "title": "innothyrogen/glnexus pipeline - params.input schema",
     "description": "Schema for the file provided with params.input",
     "type": "array",
     "items": {
@@ -13,6 +13,20 @@
                 "errorMessage": "Sample name must be provided and cannot contain spaces",
                 "meta": ["id"]
             },
+            "run": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "default": "run1",
+                "errorMessage": "Run (sequencing run / flowcell) cannot contain spaces",
+                "meta": ["run"]
+            },
+            "caller": {
+                "type": "string",
+                "enum": ["deepvariant", "haplotypecaller"],
+                "default": "haplotypecaller",
+                "errorMessage": "Caller must be 'deepvariant' or 'haplotypecaller'",
+                "meta": ["caller"]
+            },
             "gvcf": {
                 "type": "string",
                 "format": "file-path",
@@ -22,6 +36,6 @@
             }
         },
         "required": ["sample", "gvcf"],
-        "uniqueEntries": ["sample"]
+        "uniqueEntries": ["sample", "run", "caller"]
     }
 }

@@ -1,6 +1,6 @@
 {
-    "name": "innothyrogen/glnexus_test",
-    "homePage": "https://github.com/innothyrogen/glnexus_test",
+    "name": "innothyrogen/glnexus",
+    "homePage": "https://github.com/innothyrogen/glnexus",
     "repos": {
         "https://github.com/nf-core/modules.git": {
             "modules": {
